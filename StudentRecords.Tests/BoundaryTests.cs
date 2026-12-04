@@ -8,18 +8,18 @@ public class BoundaryTests
     [Fact]
     public void NewStudent_HasNoAverage()
     {
-        var students = new StudentRegistry();
+        var students = new StudentRegistry(new InMemoryStudentStore());
         var student = students.Add("Анна", "ИС-21");
-        Assert.Null(new GradeService(students).GetAverage(student.Id));
+        Assert.Null(new GradeService(students, new InMemoryGradeStore()).GetAverage(student.Id));
     }
 
     [Fact]
     public void GradeLists_AreIsolatedByStudent()
     {
-        var students = new StudentRegistry();
+        var students = new StudentRegistry(new InMemoryStudentStore());
         var first = students.Add("Анна", "ИС-21");
         var second = students.Add("Мария", "ИС-21");
-        var grades = new GradeService(students);
+        var grades = new GradeService(students, new InMemoryGradeStore());
         grades.AddGrade(first.Id, "Физика", 4);
         Assert.Empty(grades.GetGrades(second.Id));
         Assert.Null(grades.GetAverage(second.Id));
@@ -32,9 +32,9 @@ public class BoundaryTests
     [InlineData("   ")]
     public void Grade_RejectsEmptySubject(string? subject)
     {
-        var students = new StudentRegistry();
+        var students = new StudentRegistry(new InMemoryStudentStore());
         var student = students.Add("Анна", "ИС-21");
-        var grades = new GradeService(students);
+        var grades = new GradeService(students, new InMemoryGradeStore());
         Assert.Throws<ArgumentException>(() => grades.AddGrade(student.Id, subject!, 4));
         Assert.Empty(grades.GetGrades(student.Id));
     }
@@ -42,7 +42,7 @@ public class BoundaryTests
     [Fact]
     public void Registry_TrimsInputAndReturnsSnapshot()
     {
-        var students = new StudentRegistry();
+        var students = new StudentRegistry(new InMemoryStudentStore());
         var first = students.Add(" Анна ", " ИС-21 ");
         var snapshot = students.GetStudents();
         students.Add("Мария", "ИС-22");
@@ -54,15 +54,16 @@ public class BoundaryTests
     [Fact]
     public void SameNameAndGroup_StillHaveDifferentLabels()
     {
-        var students = new StudentRegistry();
+        var students = new StudentRegistry(new InMemoryStudentStore());
         var first = students.Add("Анна", "ИС-21");
         var second = students.Add("Анна", "ИС-21");
         Assert.NotEqual(first.DisplayName, second.DisplayName);
     }
 
     [Fact]
-    public void Service_RejectsNullLookup()
+    public void Service_RejectsNullDependencies()
     {
-        Assert.Throws<ArgumentNullException>(() => new GradeService(null!));
+        Assert.Throws<ArgumentNullException>(() => new GradeService(null!, new InMemoryGradeStore()));
+        Assert.Throws<ArgumentNullException>(() => new GradeService(new StudentRegistry(new InMemoryStudentStore()), null!));
     }
 }
