@@ -1,9 +1,7 @@
 namespace StudentRecords.Core;
 
-public sealed class StudentRegistry : IStudentLookup
+public sealed class StudentRegistry(IStudentStore store) : IStudentLookup
 {
-    private readonly List<Student> students = [];
-
     public Student Add(string fullName, string group)
     {
         if (string.IsNullOrWhiteSpace(fullName))
@@ -12,11 +10,11 @@ public sealed class StudentRegistry : IStudentLookup
             throw new ArgumentException("Укажите группу.", nameof(group));
 
         var student = new Student(Guid.NewGuid(), fullName.Trim(), group.Trim());
-        students.Add(student);
+        store.Save(student);
         return student;
     }
 
-    public Student? Find(Guid studentId) => students.Find(student => student.Id == studentId);
+    public Student? Find(Guid studentId) => store.Find(studentId);
 
-    public IReadOnlyList<Student> GetStudents() => students.ToArray();
+    public IReadOnlyList<Student> GetStudents() => store.GetAll();
 }

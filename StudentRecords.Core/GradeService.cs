@@ -5,11 +5,12 @@ namespace StudentRecords.Core;
 public sealed class GradeService
 {
     private readonly IStudentLookup students;
-    private readonly List<Grade> grades = [];
+    private readonly IGradeStore grades;
 
-    public GradeService(IStudentLookup students)
+    public GradeService(IStudentLookup students, IGradeStore grades)
     {
         this.students = students ?? throw new ArgumentNullException(nameof(students));
+        this.grades = grades ?? throw new ArgumentNullException(nameof(grades));
     }
 
     public Grade AddGrade(Guid studentId, string subject, int value)
@@ -21,7 +22,7 @@ public sealed class GradeService
             throw new ArgumentOutOfRangeException(nameof(value), "Оценка должна быть от 2 до 5.");
 
         var grade = new Grade(studentId, subject.Trim(), value);
-        grades.Add(grade);
+        grades.Save(grade);
         Trace.TraceInformation("Grade added: studentId={0}, value={1}", studentId, value);
         return grade;
     }
@@ -29,7 +30,13 @@ public sealed class GradeService
     public IReadOnlyList<Grade> GetGrades(Guid studentId)
     {
         EnsureStudentExists(studentId);
-        return grades.Where(grade => grade.StudentId == studentId).ToArray();
+        return grades.GetByStudent(studentId);
+    }
+
+    public double? GetAverage(Guid studentId)
+    {
+        var studentGrades = GetGrades(studentId);
+        return studentGrades.Count == 0 ? null : studentGrades.Average(grade => grade.Value);
     }
 
     private void EnsureStudentExists(Guid studentId)
@@ -39,11 +46,5 @@ public sealed class GradeService
             Trace.TraceWarning("Student lookup failed: studentId={0}, reason=student_not_found", studentId);
             throw new ArgumentException("Студент не найден.", nameof(studentId));
         }
-    }
-
-    public double? GetAverage(Guid studentId)
-    {
-        var studentGrades = GetGrades(studentId);
-        return studentGrades.Count == 0 ? null : studentGrades.Average(grade => grade.Value);
     }
 }
