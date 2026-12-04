@@ -1,45 +1,107 @@
 <Window x:Class="student_records_and_grades_system.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Учёт студентов и оценок" Height="620" Width="920" MinHeight="520" MinWidth="760">
-    <Grid Margin="16">
+        Title="Учёт студентов и оценок"
+        Height="680" Width="1120" MinHeight="600" MinWidth="900"
+        Background="{StaticResource WindowBrush}"
+        FontFamily="Segoe UI">
+    <Grid Margin="28,24,28,20">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
-        <TextBlock Text="Учёт студентов и оценок" FontSize="22" FontWeight="SemiBold" Margin="0,0,0,12" />
+
+        <DockPanel Grid.Row="0" Margin="0,0,0,20">
+            <StackPanel DockPanel.Dock="Left">
+                <TextBlock Text="Учёт студентов и оценок" FontSize="24" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}" />
+                <TextBlock Text="Студенты, оценки по предметам и средний балл" Style="{StaticResource Caption}" Margin="0,4,0,0" />
+            </StackPanel>
+        </DockPanel>
+
         <Grid Grid.Row="1">
-            <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="16" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
-            <DockPanel Grid.Column="0">
-                <StackPanel DockPanel.Dock="Top">
-                    <TextBlock Text="Студенты" FontSize="16" FontWeight="SemiBold" />
-                    <TextBlock Text="Фамилия и имя" Margin="0,8,0,2" />
-                    <TextBox x:Name="StudentNameInput" />
-                    <TextBlock Text="Группа" Margin="0,8,0,2" />
-                    <TextBox x:Name="GroupInput" />
-                    <Button Content="Добавить студента" HorizontalAlignment="Left" Margin="0,8,0,12" Padding="12,5" Click="AddStudent_Click" />
-                </StackPanel>
-                <ListBox x:Name="StudentsList" DisplayMemberPath="DisplayName" SelectionChanged="StudentsList_SelectionChanged" />
-            </DockPanel>
-            <DockPanel Grid.Column="2">
-                <StackPanel DockPanel.Dock="Top">
-                    <TextBlock Text="Оценки выбранного студента" FontSize="16" FontWeight="SemiBold" />
-                    <TextBlock Text="Предмет" Margin="0,8,0,2" />
-                    <TextBox x:Name="SubjectInput" />
-                    <TextBlock Text="Оценка (от 2 до 5)" Margin="0,8,0,2" />
-                    <TextBox x:Name="GradeInput" />
-                    <Button Content="Добавить оценку" HorizontalAlignment="Left" Margin="0,8,0,8" Padding="12,5" Click="AddGrade_Click" />
-                    <TextBlock x:Name="AverageText" Text="Средний балл: -" Margin="0,0,0,8" />
-                </StackPanel>
-                <DataGrid x:Name="GradesGrid" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" HeadersVisibility="Column">
-                    <DataGrid.Columns>
-                        <DataGridTextColumn Header="Предмет" Binding="{Binding Subject}" Width="*" />
-                        <DataGridTextColumn Header="Оценка" Binding="{Binding Value}" Width="80" />
-                    </DataGrid.Columns>
-                </DataGrid>
-            </DockPanel>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="320" />
+                <ColumnDefinition Width="20" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <Border Grid.Column="0" Style="{StaticResource Card}">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Top">
+                        <TextBlock Text="Новый студент" Style="{StaticResource Heading}" FontSize="16" />
+                        <TextBlock Text="Фамилия и имя" Style="{StaticResource Caption}" Margin="0,14,0,6" />
+                        <TextBox x:Name="StudentNameInput" Style="{StaticResource Field}" />
+                        <TextBlock Text="Группа" Style="{StaticResource Caption}" Margin="0,12,0,6" />
+                        <TextBox x:Name="GroupInput" Style="{StaticResource Field}" />
+                        <Button Content="Добавить студента" Style="{StaticResource PrimaryButton}" Margin="0,16,0,20" HorizontalAlignment="Stretch" Click="AddStudent_Click" />
+                        <Border Height="1" Background="{StaticResource BorderBrush}" Margin="0,0,0,12" />
+                        <TextBlock Text="Список студентов" Style="{StaticResource Heading}" FontSize="16" Margin="0,0,0,8" />
+                    </StackPanel>
+                    <ListBox x:Name="StudentsList" DisplayMemberPath="DisplayName" BorderThickness="0" Background="Transparent" SelectionChanged="StudentsList_SelectionChanged" ScrollViewer.HorizontalScrollBarVisibility="Disabled" />
+                </DockPanel>
+            </Border>
+
+            <Grid Grid.Column="2">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+
+                <Border Grid.Row="0" Style="{StaticResource Card}" Margin="0,0,0,20">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="200" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                            <TextBlock x:Name="SelectedNameText" Text="Студент не выбран" Style="{StaticResource Heading}" />
+                            <TextBlock x:Name="SelectedGroupText" Text="Выберите студента слева" Style="{StaticResource Caption}" Margin="0,4,0,16" />
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="2*" />
+                                    <ColumnDefinition Width="12" />
+                                    <ColumnDefinition Width="2*" />
+                                    <ColumnDefinition Width="12" />
+                                    <ColumnDefinition Width="2*" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock Text="Предмет" Style="{StaticResource Caption}" />
+                                    <TextBox x:Name="SubjectInput" Style="{StaticResource Field}" Margin="0,6,0,0" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Text="Оценка" Style="{StaticResource Caption}" />
+                                    <ComboBox x:Name="GradeInput" Margin="0,6,0,0" Height="37" FontSize="14" SelectedIndex="3">
+                                        <ComboBoxItem Content="2" />
+                                        <ComboBoxItem Content="3" />
+                                        <ComboBoxItem Content="4" />
+                                        <ComboBoxItem Content="5" />
+                                    </ComboBox>
+                                </StackPanel>
+                                <StackPanel Grid.Column="4" VerticalAlignment="Bottom">
+                                    <Button Content="Добавить оценку" Style="{StaticResource PrimaryButton}" Click="AddGrade_Click" />
+                                </StackPanel>
+                            </Grid>
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Margin="8,0,0,0" VerticalAlignment="Center">
+                            <TextBlock Text="Средний балл" Style="{StaticResource Caption}" HorizontalAlignment="Center" />
+                            <TextBlock x:Name="AverageText" Text="–" FontSize="44" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" HorizontalAlignment="Center" Margin="0,2,0,8" />
+                            <ProgressBar x:Name="AverageBar" Minimum="0" Maximum="5" Value="0" Height="6" Foreground="{StaticResource AccentBrush}" Background="{StaticResource AccentSoftBrush}" BorderThickness="0" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <Border Grid.Row="1" Style="{StaticResource Card}" Padding="0">
+                    <DataGrid x:Name="GradesGrid" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" CanUserResizeRows="False" HeadersVisibility="Column" GridLinesVisibility="Horizontal" BorderThickness="0" Background="{StaticResource CardBrush}" RowBackground="{StaticResource CardBrush}" AlternatingRowBackground="{StaticResource CardBrush}" HorizontalGridLinesBrush="{StaticResource BorderBrush}" FontSize="14" Foreground="{StaticResource TextBrush}" SelectionMode="Single">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Предмет" Binding="{Binding Subject}" Width="*" />
+                            <DataGridTextColumn Header="Оценка" Binding="{Binding Value}" Width="120" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </Border>
+            </Grid>
         </Grid>
-        <TextBlock Grid.Row="2" Text="Учебная версия: данные хранятся только до закрытия окна." Margin="0,12,0,0" TextWrapping="Wrap" />
+
+        <TextBlock x:Name="StatusText" Grid.Row="2" Text="" Style="{StaticResource Caption}" Margin="0,14,0,0" />
     </Grid>
 </Window>

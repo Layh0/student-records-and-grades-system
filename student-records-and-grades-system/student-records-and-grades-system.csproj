@@ -7,8 +7,9 @@
     <RootNamespace>student_records_and_grades_system</RootNamespace>
     <AssemblyName>student-records-and-grades-system</AssemblyName>
     <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="../StudentRecords.Core/StudentRecords.Core.csproj" />
+    <ProjectReference Include="../StudentRecords.Contracts/StudentRecords.Contracts.csproj" />
   </ItemGroup>
 </Project>
