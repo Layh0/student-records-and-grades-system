@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../StudentRecords.Core/StudentRecords.Core.csproj" />
+    <ProjectReference Include="../StudentRecords.Data/StudentRecords.Data.csproj" />
+    <ProjectReference Include="../StudentRecords.Contracts/StudentRecords.Contracts.csproj" />
+  </ItemGroup>
+</Project>
