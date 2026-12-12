@@ -278,7 +278,7 @@ function Close-Dialog([string]$button, [int]$timeoutSeconds = 10) {
 
     $text = (@(Find-All $dialog $TextElement) | ForEach-Object { $_.Current.Name }) -join ' '
     $buttons = @()
-    foreach ($candidate in $dialog.FindAll($Scope::Children, (New-Object System.Windows.Automation.PropertyCondition($AE::ControlTypeProperty, $ButtonElement)))) { $buttons += $candidate }
+    foreach ($candidate in $dialog.FindAll($Scope::Descendants, (New-Object System.Windows.Automation.PropertyCondition($AE::ControlTypeProperty, $ButtonElement)))) { $buttons += $candidate }
     $target = $null
     $wanted = @{ yes = '6'; no = '7' }[$button]
     foreach ($candidate in $buttons) {
