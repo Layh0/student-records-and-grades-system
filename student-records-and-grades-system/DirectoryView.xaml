@@ -1,0 +1,41 @@
+<UserControl x:Class="student_records_and_grades_system.DirectoryView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             FontFamily="Segoe UI">
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" MinWidth="300" />
+            <ColumnDefinition Width="20" />
+            <ColumnDefinition Width="*" MinWidth="320" />
+        </Grid.ColumnDefinitions>
+
+        <Border Grid.Column="0" Style="{StaticResource Card}">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Top">
+                    <TextBlock x:Name="TitleText" Text="Справочник" Style="{StaticResource Heading}" FontSize="16" />
+                    <TextBlock x:Name="HintText" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                    <Border Height="1" Background="{StaticResource BorderBrush}" Margin="0,14,0,8" />
+                </StackPanel>
+                <Grid>
+                    <ListBox x:Name="ItemsList" DisplayMemberPath="Label" BorderThickness="0" Background="Transparent" SelectionChanged="ItemsList_SelectionChanged" ScrollViewer.HorizontalScrollBarVisibility="Disabled" />
+                    <TextBlock x:Name="ListStateText" Style="{StaticResource EmptyState}" />
+                </Grid>
+            </DockPanel>
+        </Border>
+
+        <Border Grid.Column="2" Style="{StaticResource Card}" VerticalAlignment="Top">
+            <StackPanel>
+                <TextBlock x:Name="FormTitle" Text="Новая запись" Style="{StaticResource Heading}" FontSize="16" />
+                <TextBlock x:Name="NameLabel" Text="Название" Style="{StaticResource Caption}" Margin="0,12,0,6" />
+                <TextBox x:Name="NameInput" Style="{StaticResource Field}" />
+                <TextBlock x:Name="UsageText" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,8,0,0" />
+                <WrapPanel Margin="0,6,0,0">
+                    <Button x:Name="AddButton" Content="Добавить" Style="{StaticResource PrimaryButton}" Margin="0,8,8,0" Click="Add_Click" />
+                    <Button x:Name="RenameButton" Content="Переименовать" Style="{StaticResource PrimaryButton}" Margin="0,8,8,0" Click="Rename_Click" />
+                    <Button x:Name="DeleteButton" Content="Удалить" Style="{StaticResource DangerButton}" Margin="0,8,8,0" Click="Delete_Click" />
+                    <Button x:Name="NewButton" Content="Новая запись" Style="{StaticResource SecondaryButton}" Margin="0,8,0,0" Click="New_Click" />
+                </WrapPanel>
+            </StackPanel>
+        </Border>
+    </Grid>
+</UserControl>

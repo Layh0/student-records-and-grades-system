@@ -11,5 +11,6 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../StudentRecords.Contracts/StudentRecords.Contracts.csproj" />
+    <ProjectReference Include="../StudentRecords.Client/StudentRecords.Client.csproj" />
   </ItemGroup>
 </Project>
