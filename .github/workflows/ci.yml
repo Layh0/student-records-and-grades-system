@@ -1,0 +1,120 @@
+name: CI
+
+# Сборка, тесты и проверки развёртывания при каждой отправке изменений.
+on:
+  push:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: "true"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "true"
+
+jobs:
+  tests:
+    name: "Linux: сборка и тесты с PostgreSQL"
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: student
+          POSTGRES_PASSWORD: ci-only-password
+          POSTGRES_DB: student_records_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U student -d student_records_test"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 12
+    env:
+      STUDENT_RECORDS_TEST_DB: Host=localhost;Port=5432;Database=student_records_test;Username=student;Password=ci-only-password
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 9.0.x
+      - name: Восстановление пакетов
+        run: dotnet restore
+      - name: Сборка
+        run: dotnet build --no-restore -c Release
+      - name: Модульные тесты
+        run: dotnet test --no-build -c Release --filter "Category=Unit" --logger "trx;LogFileName=unit.trx" --logger "console;verbosity=normal" --results-directory artifacts/tests
+      - name: Интеграционные тесты
+        run: dotnet test --no-build -c Release --filter "Category=Integration" --logger "trx;LogFileName=integration.trx" --logger "console;verbosity=normal" --results-directory artifacts/tests
+      - name: Результаты тестов
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results-linux
+          path: artifacts/tests
+      - name: Проверка форматирования
+        if: always()
+        run: dotnet format --verify-no-changes --no-restore
+
+  docker:
+    name: "Docker Compose: развёртывание"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Проверка развёртывания
+        run: bash scripts/check-docker.sh
+      - name: Журнал проверки
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: docker-check
+          path: artifacts
+
+  windows:
+    name: "Windows: тесты и проверка WPF-клиента"
+    runs-on: windows-latest
+    env:
+      PGPASSWORD: root
+      ConnectionStrings__Default: Host=localhost;Port=5432;Database=student_records;Username=postgres;Password=root
+      STUDENT_RECORDS_TEST_DB: Host=localhost;Port=5432;Database=student_records_test;Username=postgres;Password=root
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 9.0.x
+      - name: Запуск PostgreSQL и создание баз
+        shell: pwsh
+        run: |
+          $service = Get-Service -Name 'postgresql*' | Select-Object -First 1
+          if (-not $service) { throw 'Служба PostgreSQL не найдена' }
+          Set-Service -Name $service.Name -StartupType Manual
+          Start-Service -Name $service.Name
+          $psql = Join-Path $env:PGBIN 'psql.exe'
+          for ($attempt = 1; $attempt -le 30; $attempt++) {
+            & $psql -U postgres -h localhost -c 'SELECT version()'
+            if ($LASTEXITCODE -eq 0) { break }
+            Start-Sleep -Seconds 2
+          }
+          & $psql -U postgres -h localhost -c "CREATE DATABASE student_records ENCODING 'UTF8' TEMPLATE template0"
+          & $psql -U postgres -h localhost -c "CREATE DATABASE student_records_test ENCODING 'UTF8' TEMPLATE template0"
+          if ($LASTEXITCODE -ne 0) { throw 'Не удалось создать базы данных' }
+      - name: Сборка
+        run: dotnet build -c Release
+      - name: Тесты
+        run: dotnet test --no-build -c Release --logger "trx;LogFileName=windows.trx" --logger "console;verbosity=normal" --results-directory artifacts/tests
+      - name: Публикация клиента
+        run: dotnet publish student-records-and-grades-system -c Release -r win-x64 --self-contained false -o artifacts/publish
+      - name: Функциональная проверка окна
+        shell: powershell
+        run: ./scripts/ui-check.ps1 -ClientExe "student-records-and-grades-system/bin/Release/net9.0-windows/student-records-and-grades-system.exe" -ApiDll "StudentRecords.Api/bin/Release/net9.0/StudentRecords.Api.dll" -OutDir "artifacts/ui"
+      - name: Результаты проверки
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-check
+          path: |
+            artifacts/tests
+            artifacts/ui
