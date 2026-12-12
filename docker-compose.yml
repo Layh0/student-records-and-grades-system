@@ -1,6 +1,7 @@
 services:
   db:
     image: postgres:16
+    restart: unless-stopped
     environment:
       POSTGRES_DB: student_records
       POSTGRES_USER: ${POSTGRES_USER:?Задайте POSTGRES_USER в .env}
@@ -8,18 +9,28 @@ services:
     volumes:
       - pgdata:/var/lib/postgresql/data
     ports:
-      - "5432:5432"
+      # Порт доступен только с этого компьютера.
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 5s
 
   api:
     build:
       context: .
       dockerfile: StudentRecords.Api/Dockerfile
+    restart: unless-stopped
     depends_on:
-      - db
+      db:
+        condition: service_healthy
     environment:
       ConnectionStrings__Default: Host=db;Database=student_records;Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}
     ports:
-      - "5080:8080"
+      # Порт доступен только с этого компьютера.
+      - "127.0.0.1:${API_PORT:-5080}:8080"
 
 volumes:
   pgdata:

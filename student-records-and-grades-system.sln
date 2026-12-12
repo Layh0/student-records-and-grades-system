@@ -15,6 +15,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "StudentRecords.Api", "Stude
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "student-records-and-grades-system", "student-records-and-grades-system\student-records-and-grades-system.csproj", "{32140F64-3144-4C26-9CFE-301AC3CB865E}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "StudentRecords.Client", "StudentRecords.Client\StudentRecords.Client.csproj", "{B7C3A1D2-5E4F-4A6B-9C8D-1F2E3A4B5C6D}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -97,6 +99,18 @@ Global
 		{32140F64-3144-4C26-9CFE-301AC3CB865E}.Release|x64.Build.0 = Release|Any CPU
 		{32140F64-3144-4C26-9CFE-301AC3CB865E}.Release|x86.ActiveCfg = Release|Any CPU
 		{32140F64-3144-4C26-9CFE-301AC3CB865E}.Release|x86.Build.0 = Release|Any CPU
+		{B7C3A1D2-5E4F-4A6B-9C8D-1F2E3A4B5C6D}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{B7C3A1D2-5E4F-4A6B-9C8D-1F2E3A4B5C6D}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{B7C3A1D2-5E4F-4A6B-9C8D-1F2E3A4B5C6D}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{B7C3A1D2-5E4F-4A6B-9C8D-1F2E3A4B5C6D}.Debug|x64.Build.0 = Debug|Any CPU
+		{B7C3A1D2-5E4F-4A6B-9C8D-1F2E3A4B5C6D}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{B7C3A1D2-5E4F-4A6B-9C8D-1F2E3A4B5C6D}.Debug|x86.Build.0 = Debug|Any CPU
+		{B7C3A1D2-5E4F-4A6B-9C8D-1F2E3A4B5C6D}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{B7C3A1D2-5E4F-4A6B-9C8D-1F2E3A4B5C6D}.Release|Any CPU.Build.0 = Release|Any CPU
+		{B7C3A1D2-5E4F-4A6B-9C8D-1F2E3A4B5C6D}.Release|x64.ActiveCfg = Release|Any CPU
+		{B7C3A1D2-5E4F-4A6B-9C8D-1F2E3A4B5C6D}.Release|x64.Build.0 = Release|Any CPU
+		{B7C3A1D2-5E4F-4A6B-9C8D-1F2E3A4B5C6D}.Release|x86.ActiveCfg = Release|Any CPU
+		{B7C3A1D2-5E4F-4A6B-9C8D-1F2E3A4B5C6D}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
