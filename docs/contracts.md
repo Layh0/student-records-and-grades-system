@@ -1,77 +1,96 @@
-# Контракты модулей, версия 2
+# Контракты модулей, версия 3
 
-## Протокол 1. HTTP API учёта студентов и оценок
+## Протокол 1. HTTP API
 
 | Пункт | Описание |
 |---|---|
-| Инициатор → получатель | WPF-клиент → ASP.NET Core API |
-| Назначение | Регистрация студентов, оценок и получение среднего балла. |
-| Механизм / точка входа | HTTP/1.1, JSON, базовый адрес `http://localhost:5080/`. |
-| Запрос | `POST /api/students` с `CreateStudentRequest`; `POST /api/students/{id}/grades` с `AddGradeRequest`. |
-| Успех | `201 Created` с телом `StudentDto` или `GradeDto`; `200 OK` для списков и среднего. |
-| Ошибки | `400 Bad Request` с `ErrorDto` при неверных данных; `404 Not Found` с `ErrorDto`, если студента нет. |
-| Таймаут | Стандартный таймаут HttpClient (100 секунд). |
-| Повтор | Клиент не повторяет запросы автоматически; `POST` не идемпотентен. |
-| Аутентификация | Не применяется: учебное приложение для локальной сети. |
-| Версия | 2; изменение DTO требует обновления этого документа и тестов. |
+| Инициатор → получатель | WPF-клиент (`StudentRecords.Client`) → ASP.NET Core API |
+| Механизм | HTTP/1.1, JSON, адрес по умолчанию `http://localhost:5080/` (переменная `STUDENT_API_URL`, `ASPNETCORE_URLS`). |
+| Успех | `200 OK`, `201 Created` (создание), `204 No Content` (удаление). |
+| Ошибки | Единый формат `ErrorDto {code, message}`; см. таблицу кодов. |
+| Таймаут клиента | 15 секунд; при превышении клиент показывает сообщение о таймауте. |
+| Повтор | Автоматических повторов запросов нет; клиент перезагружает данные после восстановления связи. |
+| Идемпотентность | Точное повторение `POST` оценки в течение 5 секунд отклоняется как случайный дубль. |
+| Аутентификация | Не применяется. |
+| Версия | 3. Изменение DTO требует обновления этого документа и тестов. |
+
+### Коды ответов об ошибках
+
+| HTTP | `code` | Когда |
+|---|---|---|
+| 400 | `validation_error`, `unknown_reference`, `bad_request` | пустое или слишком длинное значение, оценка вне 2–5, неизвестная группа или дисциплина, неверный формат тела или идентификатора |
+| 404 | `not_found` | студент, группа, дисциплина, оценка или адрес не найдены |
+| 405 | `method_not_allowed` | метод не поддерживается для адреса |
+| 409 | `conflict`, `duplicate`, `in_use`, `student_has_grades` | дубликат записи или оценки, удаление используемой группы или дисциплины, удаление студента с оценками без `withGrades=true` |
+| 503 | `database_unavailable` | база данных недоступна или ещё не готова (заголовок `Retry-After: 5`) |
+| 500 | `internal_error` | непредвиденная ошибка; подробности только в журнале сервера |
 
 ### Эндпоинты
 
-| Метод и путь | Тело запроса | Ответ |
+| Метод и путь | Запрос | Ответ |
 |---|---|---|
-| `GET /api/students` | нет | `200` — массив `StudentDto` |
-| `POST /api/students` | `CreateStudentRequest` | `201` — `StudentDto`; `400` — `ErrorDto` |
-| `GET /api/students/{id}/grades` | нет | `200` — массив `GradeDto`; `404` — `ErrorDto` |
-| `POST /api/students/{id}/grades` | `AddGradeRequest` | `201` — `GradeDto`; `400`/`404` — `ErrorDto` |
-| `GET /api/students/{id}/average` | нет | `200` — `AverageDto`; `404` — `ErrorDto` |
+| `GET /health` | нет | `200` `HealthDto`; `503`, пока база не готова |
+| `GET /api/groups` | нет | `200` массив `GroupDto` |
+| `POST /api/groups` | `SaveNameRequest` | `201` `GroupDto`; `400`, `409` |
+| `PUT /api/groups/{id}` | `SaveNameRequest` | `200` `GroupDto`; `400`, `404`, `409` |
+| `DELETE /api/groups/{id}` | нет | `204`; `404`; `409`, если в группе есть студенты |
+| `GET /api/subjects` | нет | `200` массив `SubjectDto` |
+| `POST /api/subjects` | `SaveNameRequest` | `201` `SubjectDto`; `400`, `409` |
+| `PUT /api/subjects/{id}` | `SaveNameRequest` | `200` `SubjectDto`; `400`, `404`, `409` |
+| `DELETE /api/subjects/{id}` | нет | `204`; `404`; `409`, если есть оценки |
+| `GET /api/students?groupId=&search=` | нет | `200` массив `StudentDto` |
+| `GET /api/students/{id}` | нет | `200` `StudentDto`; `404` |
+| `POST /api/students` | `SaveStudentRequest` | `201` `StudentDto`; `400`, `404` (группа) |
+| `PUT /api/students/{id}` | `SaveStudentRequest` | `200` `StudentDto`; `400`, `404` |
+| `DELETE /api/students/{id}?withGrades=` | нет | `204`; `409`, если есть оценки и `withGrades` не задан |
+| `GET /api/students/{id}/grades` | нет | `200` массив `GradeDto` |
+| `POST /api/students/{id}/grades` | `SaveGradeRequest` | `201` `GradeDto`; `400`, `404`, `409` |
+| `GET /api/grades/{id}` | нет | `200` `GradeDto`; `404` |
+| `PUT /api/grades/{id}` | `SaveGradeRequest` | `200` `GradeDto`; `400`, `404` |
+| `DELETE /api/grades/{id}` | нет | `204`; `404` |
+| `GET /api/students/{id}/average` | нет | `200` `AverageDto` |
+| `GET /api/students/{id}/performance` | нет | `200` `StudentPerformanceDto` |
+| `GET /api/groups/{id}/performance?subjectId=` | нет | `200` `GroupPerformanceDto` |
+| `GET /api/performance/summary?groupId=&subjectId=` | нет | `200` `PerformanceSummaryDto` |
+| `GET /api/performance/unsatisfactory?groupId=&subjectId=` | нет | `200` массив `UnsatisfactoryDto` |
 
-### Пример обмена
-
-Запрос:
+### Пример
 
 ```http
 POST /api/students/3f1c…/grades
 Content-Type: application/json
 
-{"subject":"Математика","value":5}
+{"subjectId":"9a2b…","value":5,"isRetake":false}
 ```
-
-Успешный ответ:
 
 ```http
 HTTP/1.1 201 Created
 
-{"studentId":"3f1c…","subject":"Математика","value":5}
+{"id":17,"studentId":"3f1c…","subjectId":"9a2b…","subject":"Математика","value":5,"isRetake":false,"isCounted":true,"createdAt":"2026-12-12T10:00:00+00:00"}
 ```
-
-Ошибка значения:
 
 ```http
 HTTP/1.1 400 Bad Request
 
-{"message":"Оценка должна быть от 2 до 5. (Parameter 'value')"}
+{"code":"validation_error","message":"<сообщение для пользователя>"}
 ```
 
 ## Протокол 2. Внутренние вызовы Core
 
 | Пункт | Описание |
 |---|---|
-| Инициатор → получатель | `GradeService` → `IStudentLookup` (реализация `StudentRegistry`) и `IGradeStore`. |
-| Назначение | Проверка существования студента и сохранение оценок. |
-| Механизм / точка входа | Прямой синхронный вызов интерфейсов в одном процессе API. |
-| Запрос | `Find(Guid studentId)`; `Save(Grade)`; `GetByStudent(Guid studentId)`; `Save(Student)`; `GetAll()`. |
-| Успех | `Student`, `Grade`, списки записей. |
-| Ошибки | `Find` возвращает `null` для неизвестного студента; сервис оценок выбрасывает `ArgumentException` (студент, предмет) или `ArgumentOutOfRangeException` (оценка вне 2–5). |
-| Таймаут | Не применяется: вызов в памяти процесса, сетевой вызов выполняет слой Data через Npgsql. |
-| Повтор | Нет. |
-| Аутентификация | Не применяется. |
-| Версия | 2. |
+| Инициатор → получатель | `GradeService`, `StudentRegistry`, `PerformanceService`, справочники → интерфейсы `IStudentStore`, `IGradeStore`, `IGroupStore`, `ISubjectStore`. |
+| Механизм | Прямой синхронный вызов интерфейсов в одном процессе API. |
+| Ошибки | Доменные исключения из `Errors.cs` (проверка данных, отсутствие записи, конфликт, недоступность хранилища). `Db` в слое Data переводит ошибки PostgreSQL в эти исключения. |
+| Версия | 3. |
 
 ## Модели
 
-- `StudentDto`: `Id` (Guid), `FullName`, `Group`; свойство `DisplayName` для списка.
-- `CreateStudentRequest`: `FullName`, `Group`.
-- `GradeDto`: `StudentId`, `Subject`, `Value` (целое 2–5).
-- `AddGradeRequest`: `Subject`, `Value`.
-- `AverageDto`: `StudentId`, `Average` (число или `null`, если оценок нет).
-- `ErrorDto`: `Message`.
+- `GroupDto(Id, Name, StudentsCount)`, `SubjectDto(Id, Name, GradesCount)`, `SaveNameRequest(Name)`.
+- `StudentDto(Id, FullName, GroupId, Group, RecordNumber)`; `DisplayName` = «ФИО · группа · № номер» отличает однофамильцев.
+- `SaveStudentRequest(FullName, GroupId)`.
+- `GradeDto(Id, StudentId, SubjectId, Subject, Value, IsRetake, IsCounted, CreatedAt)`; `SaveGradeRequest(SubjectId, Value, IsRetake)`.
+- `AverageDto(StudentId, Average)`: `Average` равен `null`, если учитываемых оценок нет.
+- `StudentPerformanceDto`, `GroupPerformanceDto`, `GroupPerformanceRowDto`, `PerformanceSummaryDto`, `SubjectAverageDto`, `GradeDistributionDto(Two, Three, Four, Five)`, `UnsatisfactoryDto`.
+- `ErrorDto(Code, Message)`, `HealthDto(Status)`.
+- Предельные длины: ФИО 120, группа 40, дисциплина 120 (`FieldLimits`).
