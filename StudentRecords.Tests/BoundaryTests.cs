@@ -3,67 +3,141 @@ using Xunit;
 
 namespace StudentRecords.Tests;
 
+/// <summary>Граничные условия: пустые значения, предельные длины строк, диапазон оценок, отсутствие данных.</summary>
+[Trait("Category", "Unit")]
 public class BoundaryTests
 {
-    [Fact]
-    public void NewStudent_HasNoAverage()
-    {
-        var students = new StudentRegistry(new InMemoryStudentStore());
-        var student = students.Add("Анна", "ИС-21");
-        Assert.Null(new GradeService(students, new InMemoryGradeStore()).GetAverage(student.Id));
-    }
-
-    [Fact]
-    public void GradeLists_AreIsolatedByStudent()
-    {
-        var students = new StudentRegistry(new InMemoryStudentStore());
-        var first = students.Add("Анна", "ИС-21");
-        var second = students.Add("Мария", "ИС-21");
-        var grades = new GradeService(students, new InMemoryGradeStore());
-        grades.AddGrade(first.Id, "Физика", 4);
-        Assert.Empty(grades.GetGrades(second.Id));
-        Assert.Null(grades.GetAverage(second.Id));
-        Assert.Single(grades.GetGrades(first.Id));
-    }
-
     [Theory]
     [InlineData(null)]
     [InlineData("")]
     [InlineData("   ")]
-    public void Grade_RejectsEmptySubject(string? subject)
+    [InlineData("\t\n")]
+    public void EmptyNames_AreRejectedEverywhere(string? name)
     {
-        var students = new StudentRegistry(new InMemoryStudentStore());
-        var student = students.Add("Анна", "ИС-21");
-        var grades = new GradeService(students, new InMemoryGradeStore());
-        Assert.Throws<ArgumentException>(() => grades.AddGrade(student.Id, subject!, 4));
-        Assert.Empty(grades.GetGrades(student.Id));
+        var app = new Workspace();
+        var group = app.Groups.Add("ИС-21");
+
+        Assert.Throws<ValidationException>(() => app.Groups.Add(name));
+        Assert.Throws<ValidationException>(() => app.Subjects.Add(name));
+        Assert.Throws<ValidationException>(() => app.Students.Add(name, group.Id));
+
+        Assert.Single(app.Groups.GetAll());
+        Assert.Empty(app.Subjects.GetAll());
+        Assert.Empty(app.Students.GetStudents());
     }
 
     [Fact]
-    public void Registry_TrimsInputAndReturnsSnapshot()
+    public void Group_NameLengthIsLimited()
     {
-        var students = new StudentRegistry(new InMemoryStudentStore());
-        var first = students.Add(" Анна ", " ИС-21 ");
-        var snapshot = students.GetStudents();
-        students.Add("Мария", "ИС-22");
-        Assert.Equal("Анна", first.FullName);
-        Assert.Equal("ИС-21", first.Group);
-        Assert.Single(snapshot);
+        var app = new Workspace();
+        app.Groups.Add(new string('А', Limits.GroupNameMaxLength));
+
+        Assert.Throws<ValidationException>(() => app.Groups.Add(new string('Б', Limits.GroupNameMaxLength + 1)));
+        Assert.Single(app.Groups.GetAll());
     }
 
     [Fact]
-    public void SameNameAndGroup_StillHaveDifferentLabels()
+    public void Subject_NameLengthIsLimited()
     {
-        var students = new StudentRegistry(new InMemoryStudentStore());
-        var first = students.Add("Анна", "ИС-21");
-        var second = students.Add("Анна", "ИС-21");
-        Assert.NotEqual(first.DisplayName, second.DisplayName);
+        var app = new Workspace();
+        app.Subjects.Add(new string('А', Limits.SubjectNameMaxLength));
+
+        Assert.Throws<ValidationException>(() => app.Subjects.Add(new string('Б', Limits.SubjectNameMaxLength + 1)));
+        Assert.Single(app.Subjects.GetAll());
     }
 
     [Fact]
-    public void Service_RejectsNullDependencies()
+    public void Student_NameLengthIsLimited()
     {
-        Assert.Throws<ArgumentNullException>(() => new GradeService(null!, new InMemoryGradeStore()));
-        Assert.Throws<ArgumentNullException>(() => new GradeService(new StudentRegistry(new InMemoryStudentStore()), null!));
+        var app = new Workspace();
+        var group = app.Groups.Add("ИС-21");
+        var student = app.Students.Add(new string('А', Limits.FullNameMaxLength), group.Id);
+
+        Assert.Throws<ValidationException>(() => app.Students.Add(new string('Б', Limits.FullNameMaxLength + 1), group.Id));
+        Assert.Throws<ValidationException>(() => app.Students.Update(student.Id, new string('Б', Limits.FullNameMaxLength + 1), group.Id));
+        Assert.Throws<ValidationException>(() => app.Students.GetStudents(search: new string('Б', Limits.FullNameMaxLength + 1)));
+        Assert.Single(app.Students.GetStudents());
+    }
+
+    [Fact]
+    public void LengthIsCheckedAfterTrimming()
+    {
+        var app = new Workspace();
+
+        var group = app.Groups.Add("  " + new string('А', Limits.GroupNameMaxLength) + "  ");
+
+        Assert.Equal(Limits.GroupNameMaxLength, group.Name.Length);
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(6)]
+    [InlineData(0)]
+    [InlineData(-5)]
+    [InlineData(int.MaxValue)]
+    public void Grade_RejectsValueOutOfRange(int value)
+    {
+        var app = new Workspace();
+        var group = app.Groups.Add("ИС-21");
+        var subject = app.Subjects.Add("Математика");
+        var student = app.Students.Add("Иван Петров", group.Id);
+        var grade = app.Grades.AddGrade(student.Id, subject.Id, 4);
+
+        Assert.Throws<ValidationException>(() => app.Grades.AddGrade(student.Id, subject.Id, value));
+        Assert.Throws<ValidationException>(() => app.Grades.UpdateGrade(grade.Id, subject.Id, value));
+        Assert.Equal(4, Assert.Single(app.Grades.GetGrades(student.Id)).Value);
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(3)]
+    [InlineData(4)]
+    [InlineData(5)]
+    public void Grade_AcceptsEveryValueInRange(int value)
+    {
+        var app = new Workspace();
+        var group = app.Groups.Add("ИС-21");
+        var subject = app.Subjects.Add("Математика");
+        var student = app.Students.Add("Иван Петров", group.Id);
+
+        Assert.Equal(value, app.Grades.AddGrade(student.Id, subject.Id, value).Value);
+        Assert.Equal((double)value, app.Grades.GetAverage(student.Id));
+    }
+
+    [Fact]
+    public void NewStudent_HasNoGradesAndNoAverage()
+    {
+        var app = new Workspace();
+        var group = app.Groups.Add("ИС-21");
+        var student = app.Students.Add("Анна", group.Id);
+
+        Assert.Empty(app.Grades.GetGrades(student.Id));
+        Assert.Null(app.Grades.GetAverage(student.Id));
+    }
+
+    [Fact]
+    public void EmptyIdentifiers_AreRejectedWithExplanation()
+    {
+        var app = new Workspace();
+        var group = app.Groups.Add("ИС-21");
+        var student = app.Students.Add("Иван Петров", group.Id);
+
+        Assert.Equal(ErrorCodes.Validation, Assert.Throws<ValidationException>(() => app.Students.Add("Пётр Иванов", Guid.Empty)).Code);
+        Assert.Equal(ErrorCodes.Validation, Assert.Throws<ValidationException>(() => app.Grades.AddGrade(student.Id, Guid.Empty, 4)).Code);
+        Assert.Throws<NotFoundException>(() => app.Grades.AddGrade(Guid.Empty, Guid.Empty, 4));
+    }
+
+    [Fact]
+    public void EmptyDatabase_ProducesEmptyReports()
+    {
+        var app = new Workspace();
+
+        var summary = app.Performance.GetSummary();
+
+        Assert.Null(summary.Average);
+        Assert.Equal(0, summary.StudentsCount);
+        Assert.Equal(0, summary.Distribution.Total);
+        Assert.Empty(app.Performance.GetUnsatisfactory());
+        Assert.Empty(app.Students.GetStudents());
     }
 }
